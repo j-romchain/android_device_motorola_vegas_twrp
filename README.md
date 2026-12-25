@@ -1,10 +1,10 @@
-# TWRP/OrangeFox Device Tree for moto g play 2026 (Nevada)
+# TWRP/OrangeFox Device Tree for moto g power - 2025 (Vegas)
 
 =========================================
 
-The **moto g play 2026** (codenamed **`nevada`**) is a Motorola smartphone powered by the MediaTek Dimensity 6300 platform.
+The **moto g power - 2025** (codenamed **`vegas`**) is a Motorola smartphone powered by the MediaTek MT6835 (Dimensity 6300-class) platform.
 
-This tree is a **port based on the moto g 5g 2025 (`kansas`) device tree**, with Nevada-specific changes and fixes from the original Nevada tree.
+This tree is a **port based on the moto g 5g 2025 (`kansas`) device tree**, with Vegas-specific hardware-verified fixes.
 
 > Built with questionable amounts of caffeine, questionable amounts of debugging, and approximately 47 instances of staring at a build log wondering what the hell just happened. 🗿
 
@@ -12,12 +12,13 @@ This tree is a **port based on the moto g 5g 2025 (`kansas`) device tree**, with
 
 |        Basic | Spec Sheet              |
 | -----------: | :---------------------- |
-|     Codename | nevada                  |
-|          SoC | MediaTek Dimensity 6300 |
+|     Codename | vegas                   |
+|          SoC | MediaTek MT6835         |
+|          CPU | Cortex-A76/A55          |
 |          GPU | Mali-G57 MC2            |
 | Architecture | ARM64                   |
-|      Display | 720 × 1604              |
-|     Recovery | Vendor Boot             |
+|      Display | 1080 × 2388             |
+|     Recovery | Vendor Boot (A/B)       |
 | Android Base | Android 12.1 TWRP       |
 
 ## Features
@@ -45,20 +46,20 @@ repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifes
 repo sync -j$(nproc --all)
 ```
 
-Then add the Nevada device tree.
+Then add the Vegas device tree.
 
 Build with:
 
 ```
 source build/envsetup.sh
-lunch twrp_nevada-eng
+lunch twrp_vegas-eng
 mka vendorbootimage -j$(nproc --all)
 ```
 
 The resulting image can be found at:
 
 ```
-out/target/product/nevada/vendor_boot.img
+out/target/product/vegas/vendor_boot.img
 ```
 
 ## Flashing
@@ -77,15 +78,15 @@ Then reboot the device.
 
 This device tree is based on the **moto g 5g 2025 (`kansas`) TWRP tree**.
 
-Nevada-specific changes include:
+Vegas-specific changes include:
 
-* Nevada device configuration
-* Nevada prebuilt kernel and DTB
-* Nevada vendor configuration
-* Nevada touchscreen/calibration configuration
-* Nevada-specific recovery fstab
-* Nevada display and haptic configuration
-* Fixes carried over from the original Nevada tree
+* Vegas device configuration
+* Vegas prebuilt kernel and DTB (stock vendor_boot v4)
+* Vegas vendor configuration
+* Vegas touchscreen configuration (NovaTek / ILITEK panel variants)
+* Vegas-specific recovery fstab
+* Vegas display and haptic configuration
+* Fixes carried over from the original tree
 
 Special thanks to **[@evoxdl](https://github.com/evoxdl)** for fixes and work incorporated into the port.
 
