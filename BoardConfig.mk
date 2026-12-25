@@ -188,7 +188,7 @@ TW_SUPPORT_INPUT_AIDL_HAPTICS_FIX_OFF := true
 RECOVERY_SDCARD_ON_DATA := true
 
 # Temp COOKED ON FIRE
-TW_CUSTOM_CPU_TEMP_PATH := /sys/devices/virtual/thermal/thermal_zone50/temp
+TW_CUSTOM_CPU_TEMP_PATH := /sys/class/thermal/thermal_zone0/temp
 
 # Modules LAME IMPORTANT SHIT
 TW_LOAD_VENDOR_BOOT_MODULES := true
