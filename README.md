@@ -1,18 +1,18 @@
-# TWRP/OrangeFox Device Tree for moto g play 2026 (Nevada)
+# TWRP/OrangeFox Device Tree for moto g power 2025 (vegas)
 
 =========================================
 
-The **moto g play 2026** (codenamed **`nevada`**) is a Motorola smartphone powered by the MediaTek Dimensity 6300 platform.
+The **moto g power 2025** (codenamed **`vegas`**) is a Motorola smartphone powered by the MediaTek Dimensity 6300 platform.
 
-This tree is a **port based on the moto g 5g 2025 (`kansas`) device tree**, with Nevada-specific changes and fixes from the original Nevada tree.
+This tree is a **port based on the moto g play 2026 (`nevada`) device tree**, with Vegas-specific changes and fixes from the original Vegas tree.
 
-> Built with questionable amounts of caffeine, questionable amounts of debugging, and approximately 47 instances of staring at a build log wondering what the hell just happened. 🗿
+> Built with a good dose of opencode, a decent dose of avoiding content filters, and big dose of luck.
 
 ## Device specifications
 
 |        Basic | Spec Sheet              |
 | -----------: | :---------------------- |
-|     Codename | nevada                  |
+|     Codename | vegas                  |
 |          SoC | MediaTek Dimensity 6300 |
 |          GPU | Mali-G57 MC2            |
 | Architecture | ARM64                   |
