@@ -1,27 +1,111 @@
 name: Build TWRP - vegas
 
 on:
+  schedule:
+    # Nightly (03:17 UTC). Checks for changes before building.
+    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       variant:
         description: "Build variant (user/userdebug/eng)"
         required: true
         default: "eng"
+        type: choice
+        options:
+          - eng
+          - userdebug
+          - user
+      force:
+        description: "Build even if no new commits since last successful run"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: twrp-vegas-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  check:
+    name: Check for changes
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.decide.outputs.should_build }}
+      short_sha: ${{ steps.decide.outputs.short_sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Decide whether to build
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+
+          SHORT_SHA="$(git rev-parse --short=12 HEAD)"
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          echo "Current SHA: ${GITHUB_SHA} ($SHORT_SHA)"
+
+          # Manual runs default to force=true; scheduled runs build only on new commits.
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "${FORCE:-true}" = "true" ]; then
+            echo "Manual run with force=true; building."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          LAST_SUCCESS_SHA="$(gh api \
+            -H "Accept: application/vnd.github+json" \
+            "/repos/${GITHUB_REPOSITORY}/actions/workflows/vegas.yml/runs?status=success&branch=${GITHUB_REF_NAME}&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""' || true)"
+
+          echo "Last successful SHA: ${LAST_SUCCESS_SHA:-<none>}"
+
+          if [ -z "$LAST_SUCCESS_SHA" ]; then
+            echo "No previous successful run found; building."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          elif [ "$LAST_SUCCESS_SHA" = "$GITHUB_SHA" ]; then
+            echo "No new commits since last successful build; skipping."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New commits detected; building."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    name: Build vendor_boot
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 360
 
     steps:
+      - name: Build metadata
+        id: meta
+        run: |
+          set -euo pipefail
+          echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${{ needs.check.outputs.short_sha }}" >> "$GITHUB_OUTPUT"
+
       - name: Free up disk space
         run: |
+          set -euo pipefail
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
             /opt/hostedtoolcache/CodeQL || true
           sudo docker image prune --all --force || true
+          df -h
 
       - name: Install build dependencies
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y \
             bc bison build-essential ccache curl flex \
@@ -34,12 +118,13 @@ jobs:
 
       - name: Set up git identity
         run: |
-          git config --global user.name "crabcakes97"
-          git config --global user.email "eddiebob146@gmail.com"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --global color.ui false
 
       - name: Install repo tool
         run: |
+          set -euo pipefail
           mkdir -p "$HOME/bin"
           curl -s https://storage.googleapis.com/git-repo-downloads/repo \
             -o "$HOME/bin/repo"
@@ -48,12 +133,13 @@ jobs:
 
       - name: Sync TWRP 12.1 source
         run: |
+          set -euo pipefail
           mkdir -p twrp
           cd twrp
           repo init --depth=1 \
             -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git \
             -b twrp-12.1
-          repo sync -c -j"$(nproc)" \
+          repo sync -c -j"$(nproc --all)" \
             --force-sync \
             --no-clone-bundle \
             --no-tags
@@ -66,6 +152,7 @@ jobs:
       - name: Verify Vegas device tree
         working-directory: twrp
         run: |
+          set -euo pipefail
           echo "=== Vegas device tree ==="
           find device/motorola/vegas -maxdepth 2 -type f | sort
           echo
@@ -79,12 +166,13 @@ jobs:
 
       - name: Build TWRP vendor_boot
         working-directory: twrp
+        env:
+          VARIANT: ${{ inputs.variant || 'eng' }}
         run: |
-          set -e
+          set -euo pipefail
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
-
-          lunch twrp_vegas-${{ github.event.inputs.variant }}
+          lunch "twrp_vegas-${VARIANT}"
 
           echo "=== Build configuration ==="
           get_build_var TARGET_NO_RECOVERY || true
@@ -94,12 +182,12 @@ jobs:
           get_build_var TARGET_PREBUILT_DTB || true
 
           echo "=== Building vendor_boot.img ==="
-          mka vendorbootimage -j"$(nproc)"
+          mka vendorbootimage -j"$(nproc --all)"
 
       - name: Locate output image
         working-directory: twrp
         run: |
-          set -e
+          set -euo pipefail
           OUT_DIR="out/target/product/vegas"
           echo "OUT_DIR=$OUT_DIR" >> "$GITHUB_ENV"
 
@@ -119,7 +207,7 @@ jobs:
       - name: Upload vendor_boot image
         uses: actions/upload-artifact@v4
         with:
-          name: twrp-vegas-vendor_boot-${{ github.run_number }}
+          name: twrp-vegas-vendor_boot-${{ steps.meta.outputs.date }}-${{ steps.meta.outputs.short_sha }}-run${{ github.run_number }}
           path: twrp/out/target/product/vegas/vendor_boot.img
           if-no-files-found: error
           retention-days: 14
