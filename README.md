@@ -1,131 +1,95 @@
-# TWRP/OrangeFox Device Tree for moto g power - 2025 (Vegas)
+# TWRP device tree for Moto G Power 2025 (`vegas`)
 
-=========================================
+TWRP (vendor_boot recovery) for **Motorola Moto G Power 2025** (codename `vegas`, XT2515-1 / retus), MediaTek **MT6835** (Dimensity 6300).
 
-The **moto g power - 2025** (codenamed **`vegas`**) is a Motorola smartphone powered by the MediaTek MT6835 (Dimensity 6300-class) platform.
+This fork is based on the `Vegas` branch work from [crabcakes97/moto_G_Play_2026_TWRP](https://github.com/crabcakes97/moto_G_Play_2026_TWRP), which itself is based on the Moto G 5G 2025 (`kansas`) TWRP tree.
 
-This tree is a **port based on the moto g 5g 2025 (`kansas`) device tree**, with Vegas-specific hardware-verified fixes.
+## Device
 
-> Built with a good dose of opencode, a decent dose of avoiding content filters, and big dose of luck.
+| | |
+| ---: | :--- |
+| Codename | `vegas` |
+| Model | Moto G Power 2025 (XT2515-1) |
+| SoC | MediaTek MT6835 |
+| GPU | Mali-G57 MC2 |
+| Display | 1080 x 2388 |
+| Android | 16 (stock tested: `W1VES36H.10-12-9-24`) |
+| Boot image | v4 / `vendor_boot` recovery, A/B |
+| Encryption | FBEv2 (Trustonic keymint/gatekeeper) |
 
-## Device specifications
+## Status
 
-|        Basic | Spec Sheet              |
-| -----------: | :---------------------- |
-|     Codename | vegas                   |
-|          SoC | MediaTek MT6835         |
-|          CPU | Cortex-A76/A55          |
-|          GPU | Mali-G57 MC2            |
-| Architecture | ARM64                   |
-|      Display | 1080 × 2388             |
-|     Recovery | Vendor Boot (A/B)       |
-| Android Base | Android 12.1 TWRP       |
+Working (tested on slot B):
 
-## Features
+- [x] ADB
+- [x] Display
+- [x] Touchscreen (NovaTek / ILITEK panel variants)
+- [x] /data decryption (FBE, pattern/PIN)
+- [x] Fastbootd
+- [x] MTP
+- [x] Sideload
+- [x] USB
+- [x] Vibrator
+- [ ] Flashlight
+- [ ] Backup/restore fully validated
+- [ ] All reboot paths fully validated
 
-Works:
+Notes:
 
-* [x] ADB
-* [x] Display
-* [x] Touchscreen
-* [x] Decryption
-* [x] Fastbootd
-* [x] Flashing
-* [x] MTP
-* [x] Sideload
-* [x] USB OTG
-* [x] Vibrator
-* [ ] Flashlight
+- This device does **not** support `fastboot boot`. Test by flashing.
+- TWRP is built as `vendor_boot`. Enter it with **recovery mode** (`fastboot reboot recovery`), not normal boot.
+- Normal boot on a slot with TWRP `vendor_boot` + stock `init_boot`/boot will not boot Android.
 
 ## Build
 
-First initialize the minimal TWRP AOSP tree:
-
-```
+```sh
 repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
 repo sync -j$(nproc --all)
-```
 
-Then add the Vegas device tree.
+# put this tree at:
+# <twrp-source>/device/motorola/vegas
 
-Build with:
-
-```
 source build/envsetup.sh
 lunch twrp_vegas-eng
 mka vendorbootimage -j$(nproc --all)
 ```
 
-The resulting image can be found at:
+Output:
 
-```
+```text
 out/target/product/vegas/vendor_boot.img
 ```
 
-## Flashing
+## Safe test flash (slot B)
 
-Boot the device into bootloader mode and flash:
+Keep slot A stock/rooted. Flash only `vendor_boot_b`:
 
+```sh
+fastboot flash vendor_boot_b vendor_boot.img
+fastboot --set-active=b
+fastboot reboot recovery
 ```
-fastboot flash vendor_boot vendor_boot.img
+
+To return to Android on slot A:
+
+```sh
+fastboot --set-active=a
+fastboot reboot
 ```
 
-Then reboot the device.
+Restore stock B vendor_boot if needed:
 
-> **Developer note:** If the build fails, inspect the log before blaming the compiler. If the compiler is innocent, blame the fstab. If the fstab is innocent, blame the DTB. If everything looks correct, acquire a Monster and stare at the terminal until the answer appears. 🗿
+```sh
+fastboot flash vendor_boot_b /path/to/stock/vendor_boot.img
+```
 
-## Port Information
+Do not flash older-ARB images. Do not touch `super`, `userdata`, `preloader`, `lk`, `gpt`, or slot A partitions.
 
-This device tree is based on the **moto g 5g 2025 (`kansas`) TWRP tree**.
+## Credits
 
-Vegas-specific changes include:
-
-* Vegas device configuration
-* Vegas prebuilt kernel and DTB (stock vendor_boot v4)
-* Vegas vendor configuration
-* Vegas touchscreen configuration (NovaTek / ILITEK panel variants)
-* Vegas-specific recovery fstab
-* Vegas display and haptic configuration
-* Fixes carried over from the original tree
-
-Special thanks to **[@evoxdl](https://github.com/evoxdl)** for fixes and work incorporated into the port.
-
-## Development
-
-This tree was built through the highly scientific process of:
-
-1. Change one thing.
-2. Build.
-3. Watch GitHub Actions explode.
-4. Drink something caffeinated.
-5. Stare at the fstab.
-6. Change something else.
-7. Somehow make touchscreen work.
-8. Immediately break FastbootD.
-9. Repeat until it boots. 😂
-
-No cigarettes were harmed in the making of this device tree.
-
-The developer, however, may have stared at the terminal long enough to consider them. 🚬🗿
-
-## Special Thanks
-
-* **[@Dip184](https://github.com/Dip184)** — for the decryption guide and all the work
-* **[@koaaN](https://github.com/koaaN)** — for the security patch level sync script
-* **[@perilouspike](https://github.com/perilouspike)** — for the base device tree
-* **[@evoxdl](https://github.com/evoxdl)** — for fixes and contributions incorporated into this port
-* **TeamWin Recovery Project (TWRP)** — for the recovery framework and `prepdecrypt` mechanism this build's decrypt fix is based on
-
----
-
-### 🗿 CRONCH BUILD STATUS
-
-**Display:** WORKS
-**Touch:** WORKS
-**Vibration:** WORKS
-**ADB:** WORKS
-**Fstab:** *probably*
-**FastbootD:** *we are about to find out*
-**GitHub Actions:** 💀
-**Build developer:** 🧍 + terminal + questionable caffeine consumption
-**Compiler:** **NOT ALLOWED TO CRONCH**
+- [crabcakes97/moto_G_Play_2026_TWRP](https://github.com/crabcakes97/moto_G_Play_2026_TWRP) (Vegas/nevada/kansas family work)
+- [evoxdl/android_device_motorola_kansas_twrp](https://github.com/evoxdl/android_device_motorola_kansas_twrp) (kansas base)
+- [@Dip184](https://github.com/Dip184) (decryption guide)
+- [@koaaN](https://github.com/koaaN) (SPL sync script)
+- [@perilouspike](https://github.com/perilouspike) (base tree)
+- TeamWin Recovery Project
