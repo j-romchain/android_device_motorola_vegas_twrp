@@ -6,7 +6,7 @@ The **moto g power - 2025** (codenamed **`vegas`**) is a Motorola smartphone pow
 
 This tree is a **port based on the moto g 5g 2025 (`kansas`) device tree**, with Vegas-specific hardware-verified fixes.
 
-> Built with questionable amounts of caffeine, questionable amounts of debugging, and approximately 47 instances of staring at a build log wondering what the hell just happened. 🗿
+> Built with a good dose of opencode, a decent dose of avoiding content filters, and big dose of luck.
 
 ## Device specifications
 
